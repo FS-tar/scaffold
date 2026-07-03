@@ -28,6 +28,10 @@ def _get_train_config(parser: argparse.ArgumentParser):
     group.add_argument("--load_old_model", type=bool, default=False, help="whether load trained model")
     group.add_argument("--load_path", type=str, help="whether load trained 6model",
                        default="results/coverage/MATD3_aaai_0710_111114/model/episodes_080_0710_204651")
+    group.add_argument("--run_tag", type=str, default="",
+                       help="optional tag appended to the result directory name")
+    group.add_argument("--pretrained_base_path", type=str, default="",
+                       help="checkpoint path used by constrained algorithms to load the baseline model")
 
 def _get_env_config(parser: argparse.ArgumentParser):
     group = parser.add_argument_group("env parameters")

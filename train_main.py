@@ -70,13 +70,13 @@ class Runner:
     
         try:   # 使用try-catch的原因：避免因为中断训练而导致数据没有保存
             while self.total_episodes < self.args.max_train_episodes:
-                obs_n = self.env.reset()
+                obs_n, _ = self.env.reset()
                 self.total_episodes += 1
                 for _ in range(self.args.episode_limit):
                     # Each agent selects actions based on its own local observations(add noise for exploration)
                     a_n = [agent.choose_action(obs, noise_std=self.noise_std) for agent, obs in
                            zip(self.agent_n, obs_n)]
-                    action_n, obs_next_n, r_n, done_n, _ = self.env.step(a_n)
+                    action_n, obs_next_n, _, r_n, done_n, _ = self.env.step(a_n)
                     # Store the transition
                     self.replay_buffer.store_transition(obs_n, action_n, r_n, obs_next_n, done_n)
                     obs_n = obs_next_n
@@ -117,11 +117,11 @@ class Runner:
 
     def evaluate_policy(self):
         for _ in range(self.args.evaluate_nums):
-            obs_n = self.env_evaluate.reset()
+            obs_n, _ = self.env_evaluate.reset()
             rew, col, out = 0, 0, 0
             for step in range(self.args.episode_limit):
                 a_n = [agent.choose_action(obs, noise_std=0) for agent, obs in zip(self.agent_n, obs_n)]
-                _, obs_next_n, r_n, done_n, _ = self.env_evaluate.step(a_n)
+                _, obs_next_n, _, r_n, done_n, _ = self.env_evaluate.step(a_n)
                 rew += sum(r_n)
                 obs_n = obs_next_n
                 if self.env_evaluate.world.collision:
@@ -164,7 +164,10 @@ class Runner:
 
     def create_dir(self):
         time_now = time.strftime('%m%d_%H%M%S')
-        save_paths = "./results/{}/{}_{}".format(self.env_name, self.args.algorithm, time_now)
+        run_name = self.args.algorithm
+        if self.args.run_tag:
+            run_name = "{}_{}".format(run_name, self.args.run_tag)
+        save_paths = "./results/{}/{}_{}".format(self.env_name, run_name, time_now)
         os.makedirs(save_paths, exist_ok=True)
 
         names = ["/model", "/data_train", "/runs"]
@@ -232,7 +235,7 @@ class Runner:
         obst_pos = np.array(obstacles)
         np.savetxt(save_obstacle_path, obst_pos, delimiter=",")
 
-        obs_n = self.env_evaluate.reset()
+        obs_n, _ = self.env_evaluate.reset()
         rew, col, out, step = 0, 0, 0, 0
         while True:
             if is_save_gif:
@@ -248,7 +251,7 @@ class Runner:
                 self.env_evaluate.render()
 
             a_n = [agent.choose_action(obs, noise_std=0) for agent, obs in zip(self.agent_n, obs_n)]
-            _, obs_next_n, r_n, done_n, _ = self.env_evaluate.step(a_n)
+            _, obs_next_n, _, r_n, done_n, _ = self.env_evaluate.step(a_n)
             rew += r_n[0]
             step += 1
             obs_n = obs_next_n
@@ -268,7 +271,7 @@ class Runner:
                     np.savetxt(save_agent_path, path_data, delimiter=",")
                     break
                 else:
-                    obs_n = self.env_evaluate.reset()
+                    obs_n, _ = self.env_evaluate.reset()
                     rew, col, out, step = 0, 0, 0, 0
 
         print("Reward:{}  Coverage:{},  Collision:{}  OutRange:{},  Steps:{}".

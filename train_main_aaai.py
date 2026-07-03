@@ -70,8 +70,13 @@ class Runner:
         # path
         self.model_path, self.data_path, self.run_path = None, None, None
 
-        already_model_file = "MATD3_aaai_0710_111114"
-        self.load_already_model(already_model_file)
+        self.constrained_algorithms = {"MATD3_cbf", "MATD3_speed", "MATD3_angle"}
+        if self.args.algorithm in self.constrained_algorithms:
+            if not self.args.pretrained_base_path:
+                raise ValueError(
+                    "--pretrained_base_path is required for MATD3_cbf, MATD3_speed, and MATD3_angle"
+                )
+            self.load_already_model(self.args.pretrained_base_path)
 
         # tensorboard
         self.writer = None
@@ -187,7 +192,10 @@ class Runner:
 
     def create_dir(self):
         time_now = time.strftime('%m%d_%H%M%S')
-        save_paths = "./results/{}/{}_{}".format(self.env_name, self.args.algorithm, time_now)
+        run_name = self.args.algorithm
+        if self.args.run_tag:
+            run_name = "{}_{}".format(run_name, self.args.run_tag)
+        save_paths = "./results/{}/{}_{}".format(self.env_name, run_name, time_now)
         os.makedirs(save_paths, exist_ok=True)
 
         names = ["/model", "/data_train", "/runs"]
@@ -214,10 +222,10 @@ class Runner:
             self.agent_n[agent_id].load_model(load_model_path, agent_id)
         print("load trained model success")
     
-    def load_already_model(self, file_name):
-        model_path = ("./results/{}/{}/model/episodes_090_0710_214205".format(self.env_name, file_name))
-                    #   os.listdir("./results/{}/{}/model/episodes_090_0710_214205".format(self.env_name, file_name)))
-        print(model_path)
+    def load_already_model(self, model_path):
+        if not os.path.isdir(model_path):
+            raise FileNotFoundError("pretrained checkpoint path does not exist: {}".format(model_path))
+        print("load pretrained base model from: {}".format(model_path))
         for agent_id in range(self.args.N):
             self.agent_n[agent_id].load_already_model(model_path, agent_id)
         print("load trained model success")
